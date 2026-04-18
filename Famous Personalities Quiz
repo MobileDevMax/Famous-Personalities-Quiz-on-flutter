@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(QuizApp());
+
+class QuizApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Famous Personalities Quiz',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: QuizPage(),
+    );
+  }
+}
+
+class Question {
+  final String questionText;
+  final List<String> options;
+  final int correctOptionIndex;
+
+  Question({required this.questionText, required this.options, required this.correctOptionIndex});
+}
+
+class QuizPage extends StatefulWidget {
+  @override
+  _QuizPageState createState() => _QuizPageState();
+}
+
+class _QuizPageState extends State<QuizPage> {
+  final List<Question> _questions = [
+    Question(
+      questionText: 'Who is the author of "Harry Potter"?',
+      options: ['J.K. Rowling', 'George R.R. Martin', 'J.R.R. Tolkien', 'Stephen King'],
+      correctOptionIndex: 0,
+    ),
+    Question(
+      questionText: 'Which scientist developed the theory of relativity?',
+      options: ['Isaac Newton', 'Albert Einstein', 'Nikola Tesla', 'Galileo Galilei'],
+      correctOptionIndex: 1,
+    ),
+    Question(
+      questionText: 'Who was the first President of the United States?',
+      options: ['Thomas Jefferson', 'Abraham Lincoln', 'George Washington', 'John Adams'],
+      correctOptionIndex: 2,
+    ),
+  ];
+
+  int _currentQuestionIndex = 0;
+  int _score = 0;
+  bool _answered = false;
+  String _feedback = '';
+
+  void _answerQuestion(int selectedIndex) {
+    if (_answered) return; 
+    setState(() {
+      _answered = true;
+      if (selectedIndex == _questions[_currentQuestionIndex].correctOptionIndex) {
+        _score++;
+        _feedback = 'Correct!';
+      } else {
+        _feedback =
+            'Wrong! Correct answer: ${_questions[_currentQuestionIndex].options[_questions[_currentQuestionIndex].correctOptionIndex]}';
+      }
+    });
+  }
+
+  void _nextQuestion() {
+    setState(() {
+      if (_currentQuestionIndex < _questions.length - 1) {
+        _currentQuestionIndex++;
+        _answered = false;
+        _feedback = '';
+      } else {
+        _showFinalScore();
+      }
+    });
+  }
+
+  void _showFinalScore() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Quiz Completed!'),
+        content: Text('Your score: $_score / ${_questions.length}'),
+        actions: [
+          TextButton(
+            child: Text('Restart'),
+            onPressed: () {
+              Navigator.of(context).pop();
+              setState(() {
+                _currentQuestionIndex = 0;
+                _score = 0;
+                _answered = false;
+                _feedback = '';
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentQuestion = _questions[_currentQuestionIndex];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Famous Personalities Quiz'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Text(
+              'Question ${_currentQuestionIndex + 1} of ${_questions.length}',
+              style: TextStyle(fontSize: 20),
+            ),
+            SizedBox(height: 20),
+            Text(
+              currentQuestion.questionText,
+              style: TextStyle(fontSize: 24),
+            ),
+            SizedBox(height: 20),
+            Column(
+              children: currentQuestion.options.asMap().entries.map((entry) {
+                int idx = entry.key;
+                String option = entry.value;
+                return Container(
+                  width: double.infinity,
+                  margin: EdgeInsets.symmetric(vertical: 5),
+                  child: ElevatedButton(
+                    onPressed: () => _answerQuestion(idx),
+                    child: Text(option),
+                  ),
+                );
+              }).toList(),
+            ),
+            SizedBox(height: 20),
+            if (_answered) ...[
+              Text(
+                _feedback,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 10),
+              ElevatedButton(
+                onPressed: _nextQuestion,
+                child: Text('Next Question'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
